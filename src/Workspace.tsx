@@ -147,10 +147,10 @@ export default function Workspace({ me, onSignOut }: { me: User; onSignOut: () =
 
       {openTicket !== null && (
         <TicketDrawer ticketRef={openTicket} me={me} now={now} version={version} offsetRight={chatOpen}
-          onClose={() => setOpenTicket(null)} onChanged={refresh} onError={fail} />
+          onClose={() => setOpenTicket(null)} onOpenTicket={setOpenTicket} onChanged={refresh} onError={fail} />
       )}
       {showNew && (
-        <NewRequestModal customers={customers} onClose={() => setShowNew(false)}
+        <NewRequestModal customers={customers} onClose={() => setShowNew(false)} onOpenTicket={setOpenTicket}
           onCreated={(t) => { setShowNew(false); refresh(); setOpenTicket(t.id); }} />
       )}
       {showDesign && <DesignModal onClose={() => setShowDesign(false)} />}

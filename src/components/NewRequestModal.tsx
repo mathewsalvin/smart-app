@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { CATEGORIES, SEVERITIES, type Category, type Customer, type Severity, type Ticket } from '../../shared/types';
+import { CATEGORIES, SEVERITIES, type Category, type Customer, type DuplicateMatch, type Severity, type Ticket } from '../../shared/types';
 import { api, type PriorityPreview } from '../api';
 import { pretty, scoreClass } from '../util';
 import { Modal, ScoreBreakdown, SlaPill } from './ui';
+import { DuplicateHeading, DuplicateList } from './Duplicates';
 
-export default function NewRequestModal({ customers, onClose, onCreated }: {
-  customers: Customer[]; onClose: () => void; onCreated: (t: Ticket) => void;
+export default function NewRequestModal({ customers, onClose, onCreated, onOpenTicket }: {
+  customers: Customer[]; onClose: () => void; onCreated: (t: Ticket) => void; onOpenTicket: (ref: string) => void;
 }) {
   const [customerId, setCustomerId] = useState(customers[0]?.id ?? 0);
   const [category, setCategory] = useState<Category>('BUG');
@@ -13,6 +14,7 @@ export default function NewRequestModal({ customers, onClose, onCreated }: {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [preview, setPreview] = useState<PriorityPreview | null>(null);
+  const [duplicates, setDuplicates] = useState<DuplicateMatch[]>([]);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -21,6 +23,16 @@ export default function NewRequestModal({ customers, onClose, onCreated }: {
     api.preview({ customerId, category, severity }).then((p) => live && setPreview(p)).catch(() => {});
     return () => { live = false; };
   }, [customerId, category, severity]);
+
+  // Check for already-reported issues as the user types (debounced; stale responses are ignored).
+  useEffect(() => {
+    if (title.trim().length < 4) { setDuplicates([]); return; }
+    let live = true;
+    const t = setTimeout(() => {
+      api.findDuplicates({ title, description, customerId }).then((d) => live && setDuplicates(d)).catch(() => {});
+    }, 400);
+    return () => { live = false; clearTimeout(t); };
+  }, [title, description, customerId]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,6 +69,14 @@ export default function NewRequestModal({ customers, onClose, onCreated }: {
           <textarea required rows={4} maxLength={4000} className={field} value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
 
+        {duplicates.length > 0 && (
+          <div className="rounded-lg border border-amber-300 bg-amber-50 p-3" aria-live="polite">
+            <DuplicateHeading text={duplicates.some((d) => d.level === 'LIKELY') ? 'This may already be reported' : 'Similar tickets exist'} />
+            <p className="mb-2 text-xs text-amber-900">Check these before creating a new ticket. Click one to open it.</p>
+            <DuplicateList matches={duplicates} onOpen={onOpenTicket} />
+          </div>
+        )}
+
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-3" aria-live="polite">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Live priority &amp; SLA</span>
@@ -74,7 +94,7 @@ export default function NewRequestModal({ customers, onClose, onCreated }: {
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50">Cancel</button>
           <button disabled={saving} className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
-            {saving ? 'Creating…' : 'Create ticket'}
+            {saving ? 'Creating…' : duplicates.some((d) => d.level === 'LIKELY') ? 'Create anyway' : 'Create ticket'}
           </button>
         </div>
       </form>

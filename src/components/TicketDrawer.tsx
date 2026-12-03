@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Check, Copy, Flag, Hand, Lightbulb, Scale, Send, X } from 'lucide-react';
-import { STATUSES, type TicketDetail, type User } from '../../shared/types';
+import { STATUSES, type DuplicateMatch, type TicketDetail, type User } from '../../shared/types';
 import { api } from '../api';
 import { SEVERITY_CLASS, STATUS_CLASS, pretty, timeAgo } from '../util';
 import { money } from '../util';
+import { DuplicateHeading, DuplicateList } from './Duplicates';
 import { ScoreBreakdown, SlaPill, TierBadge } from './ui';
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
   version: number;
   offsetRight: boolean;
   onClose: () => void;
+  onOpenTicket: (ref: string) => void;
   onChanged: () => void;
   onError: (msg: string) => void;
 }
@@ -22,17 +24,25 @@ const ACTION_DOT: Record<string, string> = {
   ASSIGNED: 'bg-sky-500', NOTE_ADDED: 'bg-amber-500',
 };
 
-export default function TicketDrawer({ ticketRef, me, now, version, offsetRight, onClose, onChanged, onError }: Props) {
+export default function TicketDrawer({ ticketRef, me, now, version, offsetRight, onClose, onOpenTicket, onChanged, onError }: Props) {
   const [t, setT] = useState<TicketDetail | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [dups, setDups] = useState<DuplicateMatch[]>([]);
 
   useEffect(() => {
     let live = true;
     api.ticket(ticketRef).then((d) => live && setT(d)).catch((e) => { if (live) { onError(e.message); onClose(); } });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ticketRef, version]);
+
+  useEffect(() => {
+    let live = true;
+    setDups([]);
+    api.ticketDuplicates(ticketRef).then((d) => live && setDups(d)).catch(() => {});
+    return () => { live = false; };
   }, [ticketRef, version]);
 
   useEffect(() => {
@@ -49,7 +59,7 @@ export default function TicketDrawer({ ticketRef, me, now, version, offsetRight,
   const closed = t?.status === 'RESOLVED' || t?.status === 'CLOSED';
 
   return (
-    <div className={`fixed inset-y-0 left-0 z-40 ${offsetRight ? 'right-0 lg:right-[420px]' : 'right-0'}`}>
+    <div className={`fixed inset-y-0 left-0 z-[55] ${offsetRight ? 'right-0 lg:right-[420px]' : 'right-0'}`}>
       <div className="absolute inset-0 bg-slate-900/40" onClick={onClose} />
       <aside role="dialog" aria-label="Ticket details" className="absolute inset-y-0 right-0 flex w-full max-w-xl flex-col bg-white shadow-2xl">
         {!t ? (
@@ -89,6 +99,14 @@ export default function TicketDrawer({ ticketRef, me, now, version, offsetRight,
                 <h3 className="mb-1 font-semibold">Description</h3>
                 <p className="whitespace-pre-wrap text-slate-700">{t.description}</p>
               </section>
+
+              {dups.length > 0 && (
+                <section className="rounded-lg border border-amber-300 bg-amber-50 p-3">
+                  <DuplicateHeading text="Possible duplicates" />
+                  <p className="mb-2 text-xs text-amber-900">Similar tickets found. Check whether this has already been reported or resolved.</p>
+                  <DuplicateList matches={dups} onOpen={onOpenTicket} />
+                </section>
+              )}
 
               <section className="rounded-lg border border-indigo-200 bg-indigo-50/60 p-3">
                 <h3 className="mb-1 flex items-center gap-1.5 font-semibold text-indigo-900"><Lightbulb className="h-4 w-4" /> Recommended next action</h3>

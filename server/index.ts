@@ -8,6 +8,7 @@ import { seedIfEmpty } from './seed.js';
 import * as q from './queries.js';
 import { answerChat, type ChatTurn } from './chat.js';
 import { llmProvider } from './llm.js';
+import { findDuplicates } from './duplicates.js';
 import { bearer, currentUser, login, logout, requireAuth } from './auth.js';
 import { computePriority, computeSlaDeadline } from './priority.js';
 import {
@@ -104,6 +105,21 @@ const requireLead = (res: Response): User => {
 app.post('/api/tickets/auto-assign', handler((_req, res) => res.json(q.autoAssign(requireLead(res).id))));
 app.post('/api/tickets/:id/auto-assign', handler((req, res) =>
   res.json(q.autoAssign(requireLead(res).id, int(req.params.id, 'id')))));
+
+/** Pre-submit check for the New Request form: does this look like something already reported? */
+app.post('/api/tickets/duplicates', handler((req, res) => {
+  const b = req.body ?? {};
+  const title = typeof b.title === 'string' ? b.title.trim().slice(0, 200) : '';
+  if (title.length < 4) return res.json([]);
+  const description = typeof b.description === 'string' ? b.description.slice(0, 4000) : '';
+  const customerId = b.customerId === undefined || b.customerId === '' ? undefined : int(b.customerId, 'customerId');
+  res.json(findDuplicates({ title, description, customerId }));
+}));
+
+app.get('/api/tickets/:id/duplicates', handler((req, res) => {
+  const t = q.getTicketDetail(req.params.id);
+  res.json(findDuplicates({ title: t.title, description: t.description, customerId: t.customerId, excludeId: t.id }));
+}));
 
 app.get('/api/tickets/:id', handler((req, res) => res.json(q.getTicketDetail(req.params.id))));
 

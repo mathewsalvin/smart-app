@@ -1,5 +1,5 @@
 import type {
-  AutoAssignResult, Category, ChatResponse, Cluster, ClusterActionResult, Customer, Severity, Stats,
+  AutoAssignResult, Category, DuplicateMatch, ChatResponse, Cluster, ClusterActionResult, Customer, Severity, Stats,
   Status, Ticket, TicketDetail, User,
 } from '../shared/types';
 
@@ -60,6 +60,9 @@ export const api = {
     return request<Ticket[]>(`/tickets?${p}`);
   },
   ticket: (ref: string | number) => request<TicketDetail>(`/tickets/${encodeURIComponent(ref)}`),
+  findDuplicates: (b: { title: string; description: string; customerId: number }) =>
+    post<DuplicateMatch[]>('/tickets/duplicates', b),
+  ticketDuplicates: (ref: string | number) => request<DuplicateMatch[]>(`/tickets/${encodeURIComponent(ref)}/duplicates`),
   stats: () => request<Stats>('/stats'),
   clusters: () => request<Cluster[]>('/clusters'),
   createTicket: (b: { title: string; description: string; category: Category; severity: Severity; customerId: number }) =>

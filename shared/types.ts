@@ -138,6 +138,23 @@ export interface ClusterActionResult {
   ticketNumbers: string[];
 }
 
+export interface DuplicateMatch {
+  id: number;
+  ticketNumber: string;
+  title: string;
+  status: Status;
+  severity: Severity;
+  customerName: string;
+  customerTier: Tier;
+  createdAt: string;
+  /** 0-100 text similarity, with a small boost when it is the same customer. */
+  similarity: number;
+  level: 'LIKELY' | 'RELATED';
+  sameCustomer: boolean;
+  /** The most distinctive words the two tickets share, for explaining the match. */
+  sharedTerms: string[];
+}
+
 export interface ChatResponse {
   answer: string;
   checked: number;
