@@ -34,9 +34,10 @@ My guiding idea: **tell the employee what to do next, and show the working.** A 
 - **Priority score (0-100)** for every ticket, with the exact arithmetic one hover or click away.
 - **Queue sorted by score**, ties broken by the earliest SLA deadline.
 - **Live SLA countdowns** (`OVERDUE by 2h`, `1h 30m left`), red or amber as time runs out. The browser refreshes the clock every 15 seconds and the data every 30.
-- **KPI strip:** Urgent, SLA Breached / At Risk, Unassigned, Total Unresolved, Stale (>48h waiting).
+- **KPI strip:** four cards: Urgent (score 75+), SLA Breached / At Risk (under 6h), Total Unresolved, Stale (>48h waiting). The unassigned count shows as a badge on the Team Lead's Smart Auto-Assign button.
 - **Next best ticket** tag on the agent's first open ticket.
 - **Recommended next action and draft reply** in each ticket drawer.
+- **Duplicate detection:** the New Request form shows similar existing tickets as you type, and each ticket drawer lists its own possible duplicates, with the shared terms behind each match. Matching is deterministic text similarity (TF-IDF cosine over title and description, with a small boost for the same customer), with no model call. 55%+ is labelled *Likely duplicate* and 35-54% *Possibly related*. Closed tickets are included, and it never blocks anything: the button just reads **Create anyway**.
 
 ### Tracking until closed
 - **Status workflow:** Open, In Progress, Waiting on Customer, Escalated, Resolved, Closed.
@@ -201,7 +202,7 @@ Never commit `.env`. It is already in `.gitignore`, but make sure it is not incl
 ```
 server/   index.ts (routes) · db.ts (schema) · seed.ts · priority.ts (scoring)
           queries.ts (all SQL) · chat.ts (parser) · llm.ts (tool-calling)
-          recommend.ts · auth.ts · password.ts · format.ts
+          recommend.ts · duplicates.ts · auth.ts · password.ts · format.ts
 shared/   types.ts (shared by client and server)
 src/      App.tsx, Workspace.tsx and components/
 DESIGN.md architecture and decisions in more depth
@@ -230,7 +231,16 @@ DESIGN.md architecture and decisions in more depth
 
 ## 9. Testing
 
-I tested the API with an automated script (about 110 checks) covering login and sessions, queue filters and sorting, exact priority scores, ticket creation and validation, the full lifecycle (claim, pause, resume, escalate, resolve, reopen, audit log), incident clusters and role checks, auto-assign, KPI consistency, 20+ chat questions, and a 150-ticket load check. Core flows pass.
+**There is no automated test suite yet.** I verified behaviour by hand, and none of those checks are saved in the repo:
+
+- **API checks with curl:** login and sessions, queue filters and sorting, exact priority scores, ticket creation and validation, the lifecycle (claim, SLA pause and resume, escalate, resolve, audit log), incident cluster actions and role checks (including the 403 for agents), auto-assign, duplicate detection, and chat questions in both modes.
+- **Bad input:** SQL-injection attempts, malformed tokens and malformed JSON.
+- **Browser checks:** a headless Chrome run through the login page, both role views, the New Request form with duplicate warnings, the ticket drawer, and the incident banner.
+- **Database upgrade:** an old-schema `support.db` opens and upgrades in place.
+
+`npm run build` type-checks the client and the server.
+
+**Next step:** turn these into automated tests, starting with the priority engine, the chat parser, the duplicate matcher and the API role checks.
 
 ---
 
@@ -241,7 +251,8 @@ I would rather state these than hide them:
 - **Resolving or closing a single ticket does not require a resolution note** (incident actions do). Next step: require one.
 - **Chat with an unknown customer name** can return unfiltered results instead of saying the customer was not found, and it has no fuzzy matching ("Acme Globl").
 - **Chat phrasing is limited in rule-based mode.** "Low priority" can be read as Low severity, and synonyms like "fires" are not recognised. LLM mode handles wording better.
-- **No duplicate-ticket detection** when the same customer submits the same issue twice.
+- **Duplicate detection matches wording, not meaning.** "Can't log in" and "authentication broken" can be missed, it re-scores every ticket on each check, and there is no "close as duplicate" or merge action yet. Embeddings would fix the first two.
+- **Backend hardening gaps found in my own review:** no login throttling, no rate limit on the chat endpoint (which calls the LLM), and malformed or oversized JSON returns a 500 instead of a 400. Also, the demo accounts and the public demo-account endpoint should be switched off before any real deployment.
 - **No pagination:** the queue returns all tickets. Fine for the demo, and the design above describes the fix.
 - **Concurrent edits:** if two people claim the same ticket at once, the last one wins silently.
 - **Score at creation can differ briefly:** a new Critical Enterprise ticket can be created at 88 and read as 95 moments later, because its deadline falls exactly on the 2-hour boundary.
