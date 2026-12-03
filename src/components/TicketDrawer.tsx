@@ -120,7 +120,7 @@ export default function TicketDrawer({ ticketRef, me, now, version, offsetRight,
                     className="flex items-center gap-1 rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-100 disabled:opacity-40">
                     <Hand className="h-4 w-4" /> {t.assigneeId === me.id ? 'Claimed by you' : 'Claim'}
                   </button>
-                  {t.assigneeId === null && !closed && (
+                  {me.role === 'TEAM_LEAD' && t.assigneeId === null && !closed && (
                     <button disabled={busy} onClick={() => act(() => api.autoAssign(t.id))}
                       title="Assign to the support agent with the lowest active workload"
                       className="flex items-center gap-1 rounded-md border border-indigo-300 px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-50 disabled:opacity-40">

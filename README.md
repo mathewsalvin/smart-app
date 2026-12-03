@@ -43,9 +43,9 @@ An existing `support.db` is upgraded automatically on start (new columns are add
 
 ## What to try
 
-- Sign out and back in as the Team Lead to see the whole-team view. Only a Team Lead can **Resolve All** on an incident.
+- Sign out and back in as the Team Lead to see the whole-team view. Only a Team Lead can **Resolve All** on an incident or use **Smart Auto-Assign**.
 - Click **Escalate All** or **Resolve All** on the red banner to act on every ticket in the incident with one note.
-- Click **Smart Auto-Assign** to spread unassigned tickets across agents by workload.
+- As the Team Lead, click **Smart Auto-Assign** to spread unassigned tickets across agents by workload. Agents don't see it.
 - Set a ticket to *Waiting on customer*: its SLA badge becomes **SLA Paused** and resumes when you reopen it.
 - Click **Filter Cluster** on the red banner to isolate the SSO incident.
 - Hover or click a score badge to see the exact scoring math.

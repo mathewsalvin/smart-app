@@ -128,7 +128,7 @@ export default function Workspace({ me, onSignOut }: { me: User; onSignOut: () =
         <KpiStrip stats={stats} />
         <FilterBar filters={filters} onChange={setFilters} customers={customers} views={[...VIEWS[me.role]]}
           view={view} onView={setView} clusterLabel={activeCluster?.label}
-          extra={(lead || unassigned > 0) && (
+          extra={lead && (
             <button onClick={autoAssign} disabled={assigning || unassigned === 0}
               title="Give each unassigned ticket to the support agent with the lowest active workload"
               className="flex items-center gap-1.5 rounded-md border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-sm font-semibold text-indigo-800 hover:bg-indigo-100 disabled:opacity-50">

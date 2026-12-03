@@ -95,9 +95,15 @@ app.post('/api/tickets', handler((req, res) => {
 }));
 
 // Registered before /:id routes so "auto-assign" is never read as a ticket id.
-app.post('/api/tickets/auto-assign', handler((_req, res) => res.json(q.autoAssign(currentUser(res).id))));
+/** Reassigning work across the team is a lead decision: Team Lead only, enforced here and not just hidden in the UI. */
+const requireLead = (res: Response): User => {
+  const user = currentUser(res);
+  if (user.role !== 'TEAM_LEAD') throw new q.HttpError(403, 'Only a Team Lead can use Smart Auto-Assign');
+  return user;
+};
+app.post('/api/tickets/auto-assign', handler((_req, res) => res.json(q.autoAssign(requireLead(res).id))));
 app.post('/api/tickets/:id/auto-assign', handler((req, res) =>
-  res.json(q.autoAssign(currentUser(res).id, int(req.params.id, 'id')))));
+  res.json(q.autoAssign(requireLead(res).id, int(req.params.id, 'id')))));
 
 app.get('/api/tickets/:id', handler((req, res) => res.json(q.getTicketDetail(req.params.id))));
 

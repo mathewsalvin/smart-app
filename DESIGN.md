@@ -52,9 +52,9 @@ There are two roles, with the same data and different defaults:
 
 **Who did it.** The acting user is always taken from the session, never from the request body. Claims, escalations, notes, status changes, bulk actions and chat queries are attributed to the signed-in person in the audit trail, and nobody can record an action as someone else.
 
-**Role checks.** Resolving a whole incident cluster is Team Lead only (the server returns 403 to agents, and the button is hidden). Escalating a cluster, claiming, and auto-assigning are open to both roles.
+**Role checks.** Resolving a whole incident cluster is Team Lead only (the server returns 403 to agents, and the button is hidden). Smart Auto-Assign is also Team Lead only, on both of its endpoints. Escalating a cluster and claiming a ticket are open to both roles.
 
-**Load-balanced Smart Auto-Assign.** The queue toolbar has a **Smart Auto-Assign** button, shown to Team Leads always and to agents whenever tickets are unassigned. For each unassigned, unresolved ticket, highest priority first, it picks the Support Agent with the lowest active workload. Workload is the sum of the priority scores of the agent's active tickets (`OPEN`, `IN_PROGRESS`, `ESCALATED`) plus 10 per ticket. Waiting-on-customer and closed tickets do not count. Each placement updates the agent's load, so a batch spreads out instead of landing on one person. Every assignment logs `Auto-assigned to <agent> (lowest active workload)`.
+**Load-balanced Smart Auto-Assign.** The queue toolbar has a **Smart Auto-Assign** button, available to Team Leads only (the server returns 403 to agents, and the buttons are hidden). For each unassigned, unresolved ticket, highest priority first, it picks the Support Agent with the lowest active workload. Workload is the sum of the priority scores of the agent's active tickets (`OPEN`, `IN_PROGRESS`, `ESCALATED`) plus 10 per ticket. Waiting-on-customer and closed tickets do not count. Each placement updates the agent's load, so a batch spreads out instead of landing on one person. Every assignment logs `Auto-assigned to <agent> (lowest active workload)`.
 
 ## 5. Trust: how do users know the application's suggestions are right?
 
